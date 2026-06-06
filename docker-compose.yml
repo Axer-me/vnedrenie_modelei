@@ -1,0 +1,31 @@
+services:
+  ml-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: credit-default-api:latest
+    container_name: credit-default-api
+    ports:
+      - "5000:5000"
+    environment:
+      AB_SPLIT_RATIO: "0.5"
+      MODELS_DIR: /app/models
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:5000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: credit-default-nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./configs/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      ml-api:
+        condition: service_healthy
+    restart: unless-stopped
